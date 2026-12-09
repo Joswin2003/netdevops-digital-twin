@@ -12,8 +12,11 @@ RENDERED_DIR = ROOT_DIR / "rendered"
 
 
 def _docker_cp_and_exec(container: str, local_file: Path, remote_path: str) -> str:
+    content = local_file.read_text(encoding="utf-8")
+    # Stream in-place instead of `docker cp` because Containerlab bind-mounts these target files.
     subprocess.run(
-        ["docker", "cp", str(local_file), f"{container}:{remote_path}"],
+        ["docker", "exec", "-i", container, "sh", "-c", f"cat > '{remote_path}'"],
+        input=content,
         check=True,
         capture_output=True,
         text=True,
