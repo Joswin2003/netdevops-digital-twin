@@ -31,6 +31,7 @@ router bgp {{ node.asn }}
 {% if iface.peer_ip is defined %}
  neighbor {{ iface.peer_ip }} remote-as {{ iface.peer_asn }}
  neighbor {{ iface.peer_ip }} description {{ iface.peer_node }}
+ neighbor {{ iface.peer_ip }} timers connect 5
 {% if fabric.bfd.enabled %}
  neighbor {{ iface.peer_ip }} bfd
 {% endif %}
