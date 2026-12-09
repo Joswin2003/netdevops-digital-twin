@@ -1,0 +1,7 @@
+---
+spines:
+  platform: frr
+leaves:
+  platform: frr
+firewalls:
+  platform: frr_iptables

@@ -1,0 +1,94 @@
+# Containerlab Digital Twin Topology
+# 2 Spines, 2 Leaves, 1 Edge Firewall, 3 Workload Hosts
+name: netdevops-twin
+
+mgmt:
+  network: clab-mgmt
+  ipv4-subnet: 172.20.20.0/24
+
+topology:
+  nodes:
+    spine1:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - ../rendered/spine1/daemons:/etc/frr/daemons
+        - ../rendered/spine1/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+
+    spine2:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - ../rendered/spine2/daemons:/etc/frr/daemons
+        - ../rendered/spine2/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+
+    leaf1:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - ../rendered/leaf1/daemons:/etc/frr/daemons
+        - ../rendered/leaf1/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+
+    leaf2:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - ../rendered/leaf2/daemons:/etc/frr/daemons
+        - ../rendered/leaf2/frr.conf:/etc/frr/frr.conf
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+
+    edge-fw:
+      kind: linux
+      image: quay.io/frrouting/frr:9.1.0
+      binds:
+        - ../rendered/edge-fw/daemons:/etc/frr/daemons
+        - ../rendered/edge-fw/frr.conf:/etc/frr/frr.conf
+        - ../rendered/edge-fw/firewall.sh:/usr/local/bin/firewall.sh
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - apk add --no-cache iptables
+        - sh /usr/local/bin/firewall.sh
+
+    app-host:
+      kind: linux
+      image: alpine:3.19
+      exec:
+        - ip addr add 10.10.1.10/24 dev eth1
+        - ip route replace default via 10.10.1.1
+        - sh -c "apk add --no-cache python3 iputils && nohup python3 -m http.server 8080 >/tmp/http.log 2>&1 &"
+
+    db-host:
+      kind: linux
+      image: alpine:3.19
+      exec:
+        - ip addr add 10.10.2.10/24 dev eth1
+        - ip route replace default via 10.10.2.1
+        - sh -c "nohup sh -c 'while true; do nc -l -p 5432 -e echo OK_POSTGRES; done' >/tmp/db.log 2>&1 &"
+
+    untrusted-host:
+      kind: linux
+      image: alpine:3.19
+      exec:
+        - ip addr add 10.10.99.10/24 dev eth1
+        - ip route replace default via 10.10.99.1
+
+  links:
+    # Spine1 <-> Leaves & Edge
+    - endpoints: ["spine1:eth1", "leaf1:eth1"]
+    - endpoints: ["spine1:eth2", "leaf2:eth1"]
+    - endpoints: ["spine1:eth3", "edge-fw:eth1"]
+    # Spine2 <-> Leaves & Edge
+    - endpoints: ["spine2:eth1", "leaf1:eth2"]
+    - endpoints: ["spine2:eth2", "leaf2:eth2"]
+    - endpoints: ["spine2:eth3", "edge-fw:eth2"]
+    # Access Links
+    - endpoints: ["leaf1:eth3", "app-host:eth1"]
+    - endpoints: ["leaf2:eth3", "db-host:eth1"]
+    - endpoints: ["edge-fw:eth3", "untrusted-host:eth1"]

@@ -1,0 +1,68 @@
+frr version 9.1
+frr defaults traditional
+hostname {{ hostname }}
+log syslog informational
+service integrated-vtysh-config
+!
+interface lo
+ ip address {{ node.loopback }}
+!
+{% for ifname, iface in node.interfaces.items() %}
+interface {{ ifname }}
+ description {{ iface.description }}
+ ip address {{ iface.ip }}
+!
+{% endfor %}
+{% if node.advertised_prefixes %}
+{% for prefix in node.advertised_prefixes %}
+ip prefix-list PL-LOCAL-OUT seq {{ loop.index * 10 }} permit {{ prefix }}
+{% endfor %}
+!
+route-map RM-OUTBOUND permit 10
+ match ip address prefix-list PL-LOCAL-OUT
+!
+{% endif %}
+router bgp {{ node.asn }}
+ bgp router-id {{ node.router_id }}
+ bgp log-neighbor-changes
+ timers bgp {{ fabric.bgp_timers.keepalive }} {{ fabric.bgp_timers.hold }}
+ no bgp ebgp-requires-policy
+{% for ifname, iface in node.interfaces.items() %}
+{% if iface.peer_ip is defined %}
+ neighbor {{ iface.peer_ip }} remote-as {{ iface.peer_asn }}
+ neighbor {{ iface.peer_ip }} description {{ iface.peer_node }}
+{% if fabric.bfd.enabled %}
+ neighbor {{ iface.peer_ip }} bfd
+{% endif %}
+{% endif %}
+{% endfor %}
+ !
+ address-family ipv4 unicast
+{% if node.ecmp_paths is defined %}
+  maximum-paths {{ node.ecmp_paths }}
+{% endif %}
+{% for prefix in node.advertised_prefixes %}
+  network {{ prefix }}
+{% endfor %}
+{% for ifname, iface in node.interfaces.items() %}
+{% if iface.peer_ip is defined and node.advertised_prefixes %}
+  neighbor {{ iface.peer_ip }} route-map RM-OUTBOUND out
+{% endif %}
+{% endfor %}
+ exit-address-family
+!
+{% if fabric.bfd.enabled %}
+bfd
+{% for ifname, iface in node.interfaces.items() %}
+{% if iface.peer_ip is defined %}
+ peer {{ iface.peer_ip }}
+  detect-multiplier {{ fabric.bfd.multiplier }}
+  receive-interval {{ fabric.bfd.min_rx_ms }}
+  transmit-interval {{ fabric.bfd.min_tx_ms }}
+ !
+{% endif %}
+{% endfor %}
+!
+{% endif %}
+line vty
+!

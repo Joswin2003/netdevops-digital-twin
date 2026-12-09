@@ -1,0 +1,22 @@
+#!/bin/sh
+# Rendered by NetDevOps Digital Twin Pipeline from inventory/intent/security.yaml
+set -eu
+
+# Flush existing FORWARD rules and allow established sessions
+iptables -F FORWARD
+iptables -P FORWARD DROP
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+{% for rule in firewall_rules %}
+# {{ rule.id }}: {{ rule.description }}
+iptables -A FORWARD \
+  -s {{ rule.src_cidr }} \
+  -d {{ rule.dst_cidr }} \
+  {% if rule.protocol != 'all' %}-p {{ rule.protocol }}{% endif %} \
+  {% if rule.dst_port is defined %}--dport {{ rule.dst_port }}{% endif %} \
+  -j {{ rule.action }}
+{% endfor %}
+
+# Allow legitimate internal east-west traffic not matched above
+iptables -A FORWARD -s 10.10.1.0/24 -d 10.10.2.0/24 -j ACCEPT
+iptables -A FORWARD -s 10.10.2.0/24 -d 10.10.1.0/24 -j ACCEPT

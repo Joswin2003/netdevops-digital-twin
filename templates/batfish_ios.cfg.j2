@@ -1,0 +1,62 @@
+!
+! Batfish formal verification model generated from intent YAML
+!
+hostname {{ hostname }}
+!
+interface Loopback0
+ ip address {{ node.loopback | ip_addr }} {{ node.loopback | ip_mask }}
+!
+{% for ifname, iface in node.interfaces.items() %}
+interface GigabitEthernet0/{{ loop.index }}
+ description {{ iface.description }}
+ ip address {{ iface.ip | ip_addr }} {{ iface.ip | ip_mask }}
+{% if hostname == 'edge-fw' and ifname == 'eth3' %}
+ ip access-group UNTRUSTED-IN in
+{% endif %}
+ no shutdown
+!
+{% endfor %}
+{% if hostname == 'edge-fw' %}
+ip access-list extended UNTRUSTED-IN
+{% for rule in firewall_rules %}
+ {{ 'permit' if rule.action == 'ACCEPT' else 'deny' }} {{ 'ip' if rule.protocol == 'all' else rule.protocol }} {{ rule.src_cidr | acl_addr }} {{ rule.dst_cidr | acl_addr }}{% if rule.dst_port is defined %} eq {{ rule.dst_port }}{% endif %}
+
+{% endfor %}
+ deny ip any any
+!
+{% endif %}
+{% if node.advertised_prefixes %}
+{% for prefix in node.advertised_prefixes %}
+ip prefix-list PL-LOCAL-OUT seq {{ loop.index * 10 }} permit {{ prefix }}
+{% endfor %}
+!
+route-map RM-OUTBOUND permit 10
+ match ip address prefix-list PL-LOCAL-OUT
+!
+{% endif %}
+router bgp {{ node.asn }}
+ bgp router-id {{ node.router_id }}
+{% for ifname, iface in node.interfaces.items() %}
+{% if iface.peer_ip is defined %}
+ neighbor {{ iface.peer_ip }} remote-as {{ iface.peer_asn }}
+{% endif %}
+{% endfor %}
+ !
+ address-family ipv4 unicast
+{% if node.ecmp_paths is defined %}
+  maximum-paths {{ node.ecmp_paths }}
+{% endif %}
+{% for prefix in node.advertised_prefixes %}
+  network {{ prefix | ip_addr }} mask {{ prefix | ip_mask }}
+{% endfor %}
+{% for ifname, iface in node.interfaces.items() %}
+{% if iface.peer_ip is defined %}
+  neighbor {{ iface.peer_ip }} activate
+{% if node.advertised_prefixes %}
+  neighbor {{ iface.peer_ip }} route-map RM-OUTBOUND out
+{% endif %}
+{% endif %}
+{% endfor %}
+ exit-address-family
+!
+end

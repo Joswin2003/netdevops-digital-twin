@@ -1,0 +1,68 @@
+# ==============================================================================
+# Zero-Trust Security Policy Intent (Enforced on edge-fw & verified by CI)
+# ==============================================================================
+
+security_invariants:
+  # CI will FAIL if any rule permits these from untrusted sources
+  forbidden_public_ports:
+    - 22     # SSH management
+    - 5432   # PostgreSQL database
+    - 179    # BGP control plane
+    - 3306   # MySQL
+    - 6379   # Redis
+  untrusted_cidrs:
+    - 0.0.0.0/0
+    - 10.10.99.0/24
+  protected_cidrs:
+    - 10.10.2.0/24  # DB tier
+
+zones:
+  untrusted: 10.10.99.0/24
+  app_tier: 10.10.1.0/24
+  db_tier: 10.10.2.0/24
+
+firewall_rules:
+  - id: ALLOW-UNTRUSTED-TO-APP-HTTP
+    action: ACCEPT
+    src_cidr: 10.10.99.0/24
+    dst_cidr: 10.10.1.10/32
+    protocol: tcp
+    dst_port: 8080
+    description: "Allow external clients to reach app-host HTTP service"
+
+  - id: ALLOW-APP-TO-DB-POSTGRES
+    action: ACCEPT
+    src_cidr: 10.10.1.0/24
+    dst_cidr: 10.10.2.10/32
+    protocol: tcp
+    dst_port: 5432
+    description: "Allow app tier to query Postgres on db-host"
+
+  - id: ALLOW-INTERNAL-ICMP
+    action: ACCEPT
+    src_cidr: 10.10.1.0/24
+    dst_cidr: 10.10.2.0/24
+    protocol: icmp
+    description: "Allow internal health-check ICMP between app and db"
+
+  - id: DENY-UNTRUSTED-TO-DB
+    action: DROP
+    src_cidr: 10.10.99.0/24
+    dst_cidr: 10.10.2.0/24
+    protocol: all
+    description: "Explicitly block untrusted zone from reaching DB tier"
+
+  - id: DENY-UNTRUSTED-TO-SSH
+    action: DROP
+    src_cidr: 10.10.99.0/24
+    dst_cidr: 10.10.0.0/16
+    protocol: tcp
+    dst_port: 22
+    description: "Block SSH from untrusted zone to entire fabric"
+
+  - id: DENY-UNTRUSTED-DEFAULT
+    action: DROP
+    src_cidr: 10.10.99.0/24
+    dst_cidr: 10.0.0.0/8
+    protocol: all
+    description: "Default deny for all other untrusted ingress traffic"

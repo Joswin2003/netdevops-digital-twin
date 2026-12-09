@@ -1,0 +1,40 @@
+---
+spine1:
+  hostname: clab-netdevops-twin-spine1
+  groups:
+    - spines
+  data:
+    role: spine
+    asn: 65000
+
+spine2:
+  hostname: clab-netdevops-twin-spine2
+  groups:
+    - spines
+  data:
+    role: spine
+    asn: 65000
+
+leaf1:
+  hostname: clab-netdevops-twin-leaf1
+  groups:
+    - leaves
+  data:
+    role: leaf
+    asn: 65001
+
+leaf2:
+  hostname: clab-netdevops-twin-leaf2
+  groups:
+    - leaves
+  data:
+    role: leaf
+    asn: 65002
+
+edge-fw:
+  hostname: clab-netdevops-twin-edge-fw
+  groups:
+    - firewalls
+  data:
+    role: edge
+    asn: 65100
