@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import time
 import pytest
 
 from scripts.chaos_failover import run_chaos_failover
@@ -33,17 +34,26 @@ def _docker_exec(container: str, cmd: list[str]) -> subprocess.CompletedProcess[
 @pytest.mark.parametrize("router", ROUTERS)
 def test_all_bgp_neighbors_established(router: str):
     """Every configured eBGP neighbor in the digital twin must be Established."""
-    proc = _docker_exec(router, ["vtysh", "-c", "show bgp summary json"])
-    assert proc.returncode == 0, f"vtysh failed on {router}: {proc.stderr}"
+    deadline = time.monotonic() + 90.0
+    last_states: dict[str, str] = {}
 
-    data = json.loads(proc.stdout)
-    peers = data["ipv4Unicast"]["peers"]
-    assert peers, f"No BGP peers found on {router}"
+    while True:
+        proc = _docker_exec(router, ["vtysh", "-c", "show bgp summary json"])
+        assert proc.returncode == 0, f"vtysh failed on {router}: {proc.stderr}"
 
-    for peer_ip, state_info in peers.items():
-        assert state_info["state"] == "Established", (
-            f"{router} peer {peer_ip} is '{state_info['state']}', expected 'Established'"
-        )
+        data = json.loads(proc.stdout)
+        peers = data["ipv4Unicast"]["peers"]
+        assert peers, f"No BGP peers found on {router}"
+
+        last_states = {ip: info["state"] for ip, info in peers.items()}
+        if all(state == "Established" for state in last_states.values()):
+            return
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(2.0)
+
+    not_ready = {ip: st for ip, st in last_states.items() if st != "Established"}
+    pytest.fail(f"{router} peers not Established after 90s: {not_ready}")
 
 
 def test_allowed_service_reachability():
