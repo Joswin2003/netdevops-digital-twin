@@ -60,24 +60,25 @@ topology:
       kind: linux
       image: alpine:3.19
       exec:
+        - apk add --no-cache python3 iputils
         - ip addr add 10.10.1.10/24 dev eth1
-        - ip route replace default via 10.10.1.1
-        - sh -c "apk add --no-cache python3 iputils && nohup python3 -m http.server 8080 >/tmp/http.log 2>&1 &"
+        - ip route replace 10.0.0.0/8 via 10.10.1.1
+        - sh -c "nohup python3 -m http.server 8080 </dev/null >/tmp/http.log 2>&1 &"
 
     db-host:
       kind: linux
       image: alpine:3.19
       exec:
         - ip addr add 10.10.2.10/24 dev eth1
-        - ip route replace default via 10.10.2.1
-        - sh -c "nohup sh -c 'while true; do nc -l -p 5432 -e echo OK_POSTGRES; done' >/tmp/db.log 2>&1 &"
+        - ip route replace 10.0.0.0/8 via 10.10.2.1
+        - sh -c "nohup sh -c 'while true; do nc -l -p 5432 -e echo OK_POSTGRES; done' </dev/null >/tmp/db.log 2>&1 &"
 
     untrusted-host:
       kind: linux
       image: alpine:3.19
       exec:
         - ip addr add 10.10.99.10/24 dev eth1
-        - ip route replace default via 10.10.99.1
+        - ip route replace 10.0.0.0/8 via 10.10.99.1
 
   links:
     # Spine1 <-> Leaves & Edge

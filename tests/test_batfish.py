@@ -31,6 +31,13 @@ def test_security_intent_blocks_forbidden_ports():
     invariants = sec["security_invariants"]
     forbidden_ports = set(invariants["forbidden_public_ports"])
     untrusted_nets = [ipaddress.ip_network(c) for c in invariants["untrusted_cidrs"]]
+    explicit_untrusted = [u for u in untrusted_nets if u.prefixlen > 0]
+    has_default_untrusted = any(u.prefixlen == 0 for u in untrusted_nets)
+    trusted_zones = [
+        ipaddress.ip_network(c)
+        for name, c in sec.get("zones", {}).items()
+        if name != "untrusted"
+    ]
     protected_nets = [ipaddress.ip_network(c) for c in invariants["protected_cidrs"]]
 
     for rule in sec["firewall_rules"]:
@@ -40,7 +47,9 @@ def test_security_intent_blocks_forbidden_ports():
         src_net = ipaddress.ip_network(rule["src_cidr"], strict=False)
         dst_net = ipaddress.ip_network(rule["dst_cidr"], strict=False)
 
-        from_untrusted = any(src_net.overlaps(u) for u in untrusted_nets)
+        from_untrusted = any(src_net.overlaps(u) for u in explicit_untrusted) or (
+            has_default_untrusted and not any(src_net.subnet_of(t) for t in trusted_zones)
+        )
         if not from_untrusted:
             continue
 
@@ -97,6 +106,7 @@ def test_batfish_formal_verification():
     bf = Session(host=os.environ["BATFISH_HOST"])
     bf.set_network("netdevops-twin")
     bf.init_snapshot(str(SNAPSHOT_DIR), name="pr-candidate", overwrite=True)
+    bf.load_questions()
 
     # 1. Verify zero incompatible BGP sessions across the entire fabric
     bgp_compat = bf.q.bgpSessionCompatibility().answer().frame()

@@ -34,9 +34,13 @@ jobs:
           docker run -d --name batfish -p 9997:9997 -p 9996:9996 batfish/allinone:latest
           echo "Waiting for Batfish API..."
           for i in $(seq 1 30); do
-            if curl -sf http://localhost:9996 >/dev/null 2>&1; then
+            if curl -sf http://localhost:9996/v2/networks >/dev/null 2>&1; then
               echo "Batfish is ready."
               break
+            fi
+            if [ "$i" -eq 30 ]; then
+              docker logs batfish
+              exit 1
             fi
             sleep 3
           done
