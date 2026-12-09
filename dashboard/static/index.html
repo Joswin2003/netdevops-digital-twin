@@ -3,286 +3,719 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NetDevOps Digital Twin — Control &amp; CI Dashboard</title>
+  <title>netdevops-digital-twin — Fabric Console</title>
   <style>
     :root {
-      --bg: #0b111e;
-      --panel: #11192b;
-      --panel-alt: #162238;
-      --border: #24324d;
-      --text: #e6edf7;
-      --muted: #8ea0bd;
-      --accent: #38bdf8;
-      --green: #22c55e;
-      --red: #ef4444;
-      --amber: #f59e0b;
-      --purple: #a855f7;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f9fafb;
+      --border: #e4e7ec;
+      --border-strong: #d0d5dd;
+      --text: #101828;
+      --text-secondary: #475467;
+      --text-muted: #667085;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #bbf7d0;
+      --fail: #b91c1c;
+      --fail-bg: #fef2f2;
+      --fail-border: #fecaca;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
     }
+
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #14203b 0%, var(--bg) 55%);
+      font-family: var(--sans);
+      background: var(--bg);
       color: var(--text);
+      font-size: 14px;
       line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
+
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .container { max-width: 1360px; margin: 0 auto; padding: 24px; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 16px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    code, pre { font-family: var(--mono); }
+
+    /* Top bar */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
-    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    button {
-      background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
-      transition: border-color 0.15s, background 0.15s;
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
     }
-    button:hover { border-color: var(--accent); background: #1c2c48; }
-    button.primary { background: #0284c7; border-color: #38bdf8; }
-    button.primary:hover { background: #0369a1; }
-    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
-    .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px; margin-bottom: 20px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text);
+      white-space: nowrap;
     }
-    .kpi {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    .brand-slash { color: var(--text-muted); font-weight: 400; }
+    .branch-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
     }
-    .kpi-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
-    .kpi-val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
-    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
-    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; margin-bottom: 18px; }
-    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 54px;
     }
-    .card-header {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      margin-bottom: 14px;
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      height: 54px;
+      padding: 0 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 0.12s, border-color 0.12s;
     }
-    .card-title { font-size: 1.02rem; font-weight: 700; margin: 0; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      color: var(--text);
+      font-weight: 600;
+      border-bottom-color: var(--text);
     }
-    .badge.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .badge.fail { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .badge.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .badge.info { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
-    svg { width: 100%; height: auto; display: block; background: #0d1526; border-radius: 10px; border: 1px solid var(--border); }
-    .node-box { cursor: pointer; transition: opacity 0.2s; }
-    .node-box:hover rect { stroke: #38bdf8; stroke-width: 2.2; }
-    .link-line { stroke: #3b5580; stroke-width: 2.2; transition: all 0.25s; }
-    .link-line.down { stroke: var(--red); stroke-dasharray: 5 5; opacity: 0.45; }
-    .link-line.active-backup { stroke: var(--green); stroke-width: 3; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; color: #bae6fd; }
-    .sim-form { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px; margin-bottom: 12px; }
-    @media (max-width: 720px) { .sim-form { grid-template-columns: 1fr 1fr; } }
+
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: var(--surface-subtle); border-color: #98a2b3; }
+    .btn-primary {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+    .btn-primary:hover { background: #1d2939; border-color: #1d2939; }
+    .btn-danger {
+      color: var(--fail);
+      border-color: var(--fail-border);
+      background: var(--fail-bg);
+    }
+    .btn-danger:hover { background: #fee2e2; border-color: #fca5a5; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    /* Spec bar */
+    .spec-strip {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .spec-strip-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 24px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .spec-item { display: flex; align-items: center; gap: 7px; }
+    .spec-label { color: var(--text-muted); }
+    .spec-value { color: var(--text); font-weight: 600; }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      background: var(--text-muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.fail { background: var(--fail); }
+    .dot.warn { background: var(--warn); }
+
+    /* Main workspace */
+    .main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid-split {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .grid-split { grid-template-columns: 1fr; }
+      .nav-tabs { overflow-x: auto; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      overflow: hidden;
+    }
+    .panel + .panel { margin-top: 16px; }
+    .panel-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .panel-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .panel-body { padding: 16px; }
+
+    /* Status tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+    }
+    .tag.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+    .tag.fail { background: var(--fail-bg); color: var(--fail); border-color: var(--fail-border); }
+    .tag.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #fafbfc; }
+    .mono { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+
+    /* Topology schematic */
+    .topo-wrap {
+      background: #fbfcfd;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px;
+    }
+    svg { width: 100%; height: auto; display: block; }
+    .edge { stroke: #98a2b3; stroke-width: 1.6; transition: all 0.2s; }
+    .edge.down { stroke: var(--fail); stroke-dasharray: 4 4; opacity: 0.55; }
+    .edge.backup { stroke: var(--ok); stroke-width: 2.2; }
+    .topo-node { cursor: pointer; }
+    .topo-node rect { transition: stroke 0.15s, fill 0.15s; }
+    .topo-node:hover rect { stroke: var(--accent); stroke-width: 1.8; }
+
+    .failover-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Packet trace form */
+    .trace-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 110px 90px auto;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 760px) {
+      .trace-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
     input, select {
-      background: #0c1322; color: var(--text); border: 1px solid var(--border);
-      border-radius: 7px; padding: 8px 10px; font-size: 0.85rem; width: 100%;
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--surface);
     }
-    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .presets button { padding: 5px 10px; font-size: 0.76rem; }
-    .sim-result {
-      padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #0d1526;
-      font-size: 0.86rem; margin-bottom: 14px;
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.12);
     }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .tab-btn.active { background: #0369a1; border-color: var(--accent); }
-    pre {
-      margin: 0; padding: 14px; border-radius: 8px; background: #0a101d; border: 1px solid var(--border);
-      overflow-x: auto; max-height: 360px; font-size: 0.8rem; color: #cbd5e1;
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
     }
-    .list-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem;
+    .trace-output {
+      padding: 11px 13px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .list-item:last-child { border-bottom: none; }
+
+    /* Split-pane Config Browser */
+    .config-browser {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 520px;
+    }
+    @media (max-width: 800px) {
+      .config-browser { grid-template-columns: 1fr; }
+    }
+    .file-tree {
+      border-right: 1px solid var(--border);
+      background: var(--surface-subtle);
+      padding: 10px 8px;
+    }
+    .tree-group-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 10px 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tree-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-radius: 5px;
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .tree-item:hover { background: #eef2f6; color: var(--text); }
+    .tree-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .code-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .code-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .code-scroll {
+      flex: 1;
+      overflow: auto;
+      background: #ffffff;
+      padding: 12px 0;
+      max-height: 560px;
+    }
+    .code-line {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      padding: 0 14px 0 0;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .code-line:hover { background: #f8fafc; }
+    .ln {
+      text-align: right;
+      padding-right: 14px;
+      color: #98a2b3;
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .lc { white-space: pre; color: #1e293b; }
+
+    /* Rows */
+    .row-list { padding: 0 16px; }
+    .row-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .row-item:last-child { border-bottom: none; }
+    .row-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .toast {
+      font-size: 12px;
+      color: var(--ok);
+      margin-right: 6px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>NetDevOps Digital Twin Dashboard</h1>
-        <div class="subtitle">Intent-Driven FRRouting Spine-Leaf Fabric • Batfish Formal Gate • Containerlab Chaos Validation</div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>Joswin2003</span>
+        <span class="brand-slash">/</span>
+        <span>netdevops-digital-twin</span>
+        <span class="branch-pill">main</span>
       </div>
-      <div class="actions">
-        <a href="https://github.com/Joswin2003/netdevops-digital-twin" target="_blank" rel="noreferrer">
-          <button type="button">Open GitHub Repo ↗</button>
-        </a>
-        <button type="button" onclick="reRenderConfigs()">Re-render Configs</button>
-        <button type="button" class="primary" onclick="loadGithub()">Refresh CI Status</button>
-      </div>
-    </header>
 
-    <section class="kpi-grid">
-      <div class="kpi">
-        <div class="kpi-label">Digital Twin Nodes</div>
-        <div class="kpi-val" id="kpi-nodes">8 Nodes</div>
-        <div class="kpi-sub">5 FRR Routers + 3 Alpine Workload Hosts</div>
+      <nav class="nav-tabs" aria-label="Workspace views">
+        <button type="button" class="nav-tab active" data-view="topology" onclick="switchView('topology')">Topology</button>
+        <button type="button" class="nav-tab" data-view="policy" onclick="switchView('policy')">Policy &amp; Trace</button>
+        <button type="button" class="nav-tab" data-view="configs" onclick="switchView('configs')">Configs</button>
+        <button type="button" class="nav-tab" data-view="ci" onclick="switchView('ci')">CI &amp; Pull Requests</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span id="render-toast" class="toast">Rendered</span>
+        <button type="button" class="btn btn-sm" onclick="reRenderConfigs()">Re-render</button>
+        <a href="https://github.com/Joswin2003/netdevops-digital-twin" target="_blank" rel="noreferrer" class="btn btn-sm">GitHub</a>
       </div>
-      <div class="kpi">
-        <div class="kpi-label">BGP + BFD Fabric</div>
-        <div class="kpi-val" id="kpi-timers">300ms BFD</div>
-        <div class="kpi-sub" id="kpi-bgp-sub">eBGP keepalive 3s / hold 9s</div>
+    </div>
+  </header>
+
+  <div class="spec-strip">
+    <div class="spec-strip-inner">
+      <div class="spec-item">
+        <span class="spec-label">Topology</span>
+        <span class="spec-value" id="spec-nodes">5 routers, 3 hosts</span>
       </div>
-      <div class="kpi">
-        <div class="kpi-label">Local Static Gates</div>
-        <div class="kpi-val" id="kpi-static">Checking…</div>
-        <div class="kpi-sub" id="kpi-static-sub">Forbidden ports &amp; BGP symmetry</div>
+      <div class="spec-item">
+        <span class="spec-label">eBGP Timers</span>
+        <span class="spec-value" id="spec-bgp">3s / 9s</span>
       </div>
-      <div class="kpi">
-        <div class="kpi-label">Latest GitHub CI</div>
-        <div class="kpi-val" id="kpi-ci">Loading…</div>
-        <div class="kpi-sub" id="kpi-ci-sub">Stage 1 Batfish + Stage 2 Containerlab</div>
+      <div class="spec-item">
+        <span class="spec-label">BFD</span>
+        <span class="spec-value" id="spec-bfd">300ms (×3)</span>
+      </div>
+      <div class="spec-item">
+        <span class="dot" id="spec-static-dot"></span>
+        <span class="spec-label">Policy Checks</span>
+        <span class="spec-value" id="spec-static">Checking</span>
+      </div>
+      <div class="spec-item">
+        <span class="dot" id="spec-ci-dot"></span>
+        <span class="spec-label">Latest CI</span>
+        <span class="spec-value" id="spec-ci">Loading</span>
+      </div>
+    </div>
+  </div>
+
+  <main class="main">
+    <!-- VIEW 1: TOPOLOGY -->
+    <section id="view-topology" class="view active">
+      <div class="grid-split">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Fabric Topology</h2>
+              <div class="panel-sub">Click any router to inspect its generated configuration</div>
+            </div>
+            <button type="button" id="chaos-btn" class="btn btn-sm btn-danger" onclick="toggleChaos()">Drop spine1 uplinks</button>
+          </div>
+          <div class="panel-body">
+            <div class="topo-wrap">
+              <svg viewBox="0 0 740 365" aria-label="Spine-Leaf Topology Diagram">
+                <!-- Underlay /31 links -->
+                <line id="lnk-s1-l1" class="edge" x1="225" y1="74" x2="165" y2="188" />
+                <line id="lnk-s1-l2" class="edge" x1="225" y1="74" x2="370" y2="188" />
+                <line id="lnk-s1-fw" class="edge" x1="225" y1="74" x2="575" y2="188" />
+
+                <line id="lnk-s2-l1" class="edge" x1="515" y1="74" x2="165" y2="188" />
+                <line id="lnk-s2-l2" class="edge" x1="515" y1="74" x2="370" y2="188" />
+                <line id="lnk-s2-fw" class="edge" x1="515" y1="74" x2="575" y2="188" />
+
+                <!-- Access links -->
+                <line class="edge" x1="165" y1="188" x2="165" y2="300" />
+                <line class="edge" x1="370" y1="188" x2="370" y2="300" />
+                <line class="edge" x1="575" y1="188" x2="575" y2="300" />
+
+                <!-- Link subnet labels -->
+                <text x="172" y="128" fill="#667085" font-size="10" font-family="monospace">10.0.1.0/31</text>
+                <text x="275" y="118" fill="#667085" font-size="10" font-family="monospace">10.0.1.2/31</text>
+                <text x="415" y="118" fill="#667085" font-size="10" font-family="monospace">10.0.2.2/31</text>
+                <text x="530" y="128" fill="#667085" font-size="10" font-family="monospace">10.0.3.2/31</text>
+
+                <!-- Spines -->
+                <g class="topo-node" id="node-spine1" onclick="openNodeConfig('spine1')">
+                  <rect x="155" y="34" width="140" height="52" rx="6" fill="#ffffff" stroke="#98a2b3" stroke-width="1.3" />
+                  <text x="225" y="57" fill="#101828" font-size="12.5" font-weight="600" text-anchor="middle">spine1</text>
+                  <text x="225" y="74" fill="#667085" font-size="10.5" font-family="monospace" text-anchor="middle">AS 65000 · 10.255.0.1</text>
+                </g>
+
+                <g class="topo-node" id="node-spine2" onclick="openNodeConfig('spine2')">
+                  <rect x="445" y="34" width="140" height="52" rx="6" fill="#ffffff" stroke="#98a2b3" stroke-width="1.3" />
+                  <text x="515" y="57" fill="#101828" font-size="12.5" font-weight="600" text-anchor="middle">spine2</text>
+                  <text x="515" y="74" fill="#667085" font-size="10.5" font-family="monospace" text-anchor="middle">AS 65000 · 10.255.0.2</text>
+                </g>
+
+                <!-- Leaves & Edge -->
+                <g class="topo-node" onclick="openNodeConfig('leaf1')">
+                  <rect x="95" y="162" width="140" height="52" rx="6" fill="#ffffff" stroke="#98a2b3" stroke-width="1.3" />
+                  <text x="165" y="185" fill="#101828" font-size="12.5" font-weight="600" text-anchor="middle">leaf1</text>
+                  <text x="165" y="202" fill="#667085" font-size="10.5" font-family="monospace" text-anchor="middle">AS 65001 · 10.10.1.0/24</text>
+                </g>
+
+                <g class="topo-node" onclick="openNodeConfig('leaf2')">
+                  <rect x="300" y="162" width="140" height="52" rx="6" fill="#ffffff" stroke="#98a2b3" stroke-width="1.3" />
+                  <text x="370" y="185" fill="#101828" font-size="12.5" font-weight="600" text-anchor="middle">leaf2</text>
+                  <text x="370" y="202" fill="#667085" font-size="10.5" font-family="monospace" text-anchor="middle">AS 65002 · 10.10.2.0/24</text>
+                </g>
+
+                <g class="topo-node" onclick="openNodeConfig('edge-fw')">
+                  <rect x="505" y="162" width="140" height="52" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.3" />
+                  <text x="575" y="185" fill="#101828" font-size="12.5" font-weight="600" text-anchor="middle">edge-fw</text>
+                  <text x="575" y="202" fill="#92400e" font-size="10.5" font-family="monospace" text-anchor="middle">AS 65100 · iptables ACL</text>
+                </g>
+
+                <!-- Workload Hosts -->
+                <g>
+                  <rect x="95" y="284" width="140" height="48" rx="6" fill="#f9fafb" stroke="#d0d5dd" />
+                  <text x="165" y="305" fill="#101828" font-size="12" font-weight="600" text-anchor="middle">app-host</text>
+                  <text x="165" y="321" fill="#475467" font-size="10.5" font-family="monospace" text-anchor="middle">10.10.1.10 :8080</text>
+                </g>
+
+                <g>
+                  <rect x="300" y="284" width="140" height="48" rx="6" fill="#f9fafb" stroke="#d0d5dd" />
+                  <text x="370" y="305" fill="#101828" font-size="12" font-weight="600" text-anchor="middle">db-host</text>
+                  <text x="370" y="321" fill="#475467" font-size="10.5" font-family="monospace" text-anchor="middle">10.10.2.10 :5432</text>
+                </g>
+
+                <g>
+                  <rect x="505" y="284" width="140" height="48" rx="6" fill="#fef2f2" stroke="#fca5a5" />
+                  <text x="575" y="305" fill="#991b1b" font-size="12" font-weight="600" text-anchor="middle">untrusted-host</text>
+                  <text x="575" y="321" fill="#b91c1c" font-size="10.5" font-family="monospace" text-anchor="middle">10.10.99.10 (DMZ)</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="failover-bar">
+              <span id="chaos-note">ECMP active across <code>spine1</code> and <code>spine2</code>.</span>
+              <span class="tag ok" id="chaos-tag">ECMP Healthy</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Node Inventory</h2>
+              <span class="panel-sub">From <code>network.yaml</code></span>
+            </div>
+            <table>
+              <thead>
+                <tr><th>Node</th><th>Role</th><th>ASN</th><th>Loopback</th></tr>
+              </thead>
+              <tbody id="nodes-table"></tbody>
+            </table>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Static Verification</h2>
+              <span class="panel-sub">Offline checks</span>
+            </div>
+            <div class="row-list" id="static-checks-list"></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <div class="grid-2">
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">8-Node Digital Twin Topology (Click a Router to Inspect Config)</h2>
-          <button type="button" id="chaos-btn" class="danger" onclick="toggleChaos()">Simulate Spine1 Failure</button>
+    <!-- VIEW 2: POLICY & PACKET TRACE -->
+    <section id="view-policy" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Packet Trace Simulator</h2>
+            <div class="panel-sub">Evaluates packet tuple sequentially against <code>edge-fw</code> forwarding rules in <code>security.yaml</code></div>
+          </div>
         </div>
-        <svg viewBox="0 0 760 390" id="topo-svg">
-          <!-- Fabric links -->
-          <line id="lnk-s1-l1" class="link-line" x1="230" y1="80" x2="170" y2="205" />
-          <line id="lnk-s1-l2" class="link-line" x1="230" y1="80" x2="380" y2="205" />
-          <line id="lnk-s1-fw" class="link-line" x1="230" y1="80" x2="590" y2="205" />
+        <div class="panel-body">
+          <form class="trace-grid" onsubmit="runSim(event)">
+            <div class="field">
+              <label for="sim-src">Source IP</label>
+              <input id="sim-src" value="10.10.99.10" required />
+            </div>
+            <div class="field">
+              <label for="sim-dst">Destination IP</label>
+              <input id="sim-dst" value="10.10.2.10" required />
+            </div>
+            <div class="field">
+              <label for="sim-proto">Protocol</label>
+              <select id="sim-proto">
+                <option value="tcp" selected>TCP</option>
+                <option value="udp">UDP</option>
+                <option value="icmp">ICMP</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sim-port">Port</label>
+              <input id="sim-port" value="5432" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="height:34px;">Evaluate</button>
+          </form>
 
-          <line id="lnk-s2-l1" class="link-line" x1="530" y1="80" x2="170" y2="205" />
-          <line id="lnk-s2-l2" class="link-line" x1="530" y1="80" x2="380" y2="205" />
-          <line id="lnk-s2-fw" class="link-line" x1="530" y1="80" x2="590" y2="205" />
+          <div class="preset-row">
+            <button type="button" class="btn btn-sm" onclick="applyPreset('10.10.99.10','10.10.1.10','tcp','8080')">Untrusted → App :8080</button>
+            <button type="button" class="btn btn-sm" onclick="applyPreset('10.10.99.10','10.10.2.10','tcp','5432')">Untrusted → DB :5432</button>
+            <button type="button" class="btn btn-sm" onclick="applyPreset('10.10.99.10','10.10.1.10','tcp','22')">Untrusted → SSH :22</button>
+            <button type="button" class="btn btn-sm" onclick="applyPreset('10.10.1.10','10.10.2.10','tcp','5432')">App → DB :5432</button>
+          </div>
 
-          <!-- Access links -->
-          <line class="link-line" x1="170" y1="205" x2="170" y2="325" />
-          <line class="link-line" x1="380" y1="205" x2="380" y2="325" />
-          <line class="link-line" x1="590" y1="205" x2="590" y2="325" />
-
-          <!-- Spine 1 -->
-          <g class="node-box" id="node-spine1" onclick="selectNode('spine1')">
-            <rect x="165" y="40" width="130" height="58" rx="10" fill="#172542" stroke="#38bdf8" stroke-width="1.5"/>
-            <text x="230" y="65" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">spine1</text>
-            <text x="230" y="83" fill="#8ea0bd" font-size="11" text-anchor="middle">FRR • AS 65000</text>
-          </g>
-          <!-- Spine 2 -->
-          <g class="node-box" onclick="selectNode('spine2')">
-            <rect x="465" y="40" width="130" height="58" rx="10" fill="#172542" stroke="#38bdf8" stroke-width="1.5"/>
-            <text x="530" y="65" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">spine2</text>
-            <text x="530" y="83" fill="#8ea0bd" font-size="11" text-anchor="middle">FRR • AS 65000</text>
-          </g>
-
-          <!-- Leaf 1 -->
-          <g class="node-box" onclick="selectNode('leaf1')">
-            <rect x="105" y="176" width="130" height="58" rx="10" fill="#16283e" stroke="#22c55e" stroke-width="1.5"/>
-            <text x="170" y="201" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">leaf1 (App)</text>
-            <text x="170" y="219" fill="#8ea0bd" font-size="11" text-anchor="middle">AS 65001 • 10.10.1.0/24</text>
-          </g>
-          <!-- Leaf 2 -->
-          <g class="node-box" onclick="selectNode('leaf2')">
-            <rect x="315" y="176" width="130" height="58" rx="10" fill="#16283e" stroke="#22c55e" stroke-width="1.5"/>
-            <text x="380" y="201" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">leaf2 (DB)</text>
-            <text x="380" y="219" fill="#8ea0bd" font-size="11" text-anchor="middle">AS 65002 • 10.10.2.0/24</text>
-          </g>
-          <!-- Edge FW -->
-          <g class="node-box" onclick="selectNode('edge-fw')">
-            <rect x="520" y="176" width="140" height="58" rx="10" fill="#2b1b2e" stroke="#f59e0b" stroke-width="1.6"/>
-            <text x="590" y="201" fill="#fde68a" font-size="13" font-weight="700" text-anchor="middle">edge-fw</text>
-            <text x="590" y="219" fill="#cbd5e1" font-size="11" text-anchor="middle">AS 65100 • iptables ACL</text>
-          </g>
-
-          <!-- Workload Hosts -->
-          <g>
-            <rect x="105" y="305" width="130" height="54" rx="9" fill="#0f1d30" stroke="#475569"/>
-            <text x="170" y="328" fill="#e6edf7" font-size="12" font-weight="700" text-anchor="middle">app-host</text>
-            <text x="170" y="345" fill="#7dd3fc" font-size="11" text-anchor="middle">10.10.1.10 :8080</text>
-          </g>
-          <g>
-            <rect x="315" y="305" width="130" height="54" rx="9" fill="#0f1d30" stroke="#475569"/>
-            <text x="380" y="328" fill="#e6edf7" font-size="12" font-weight="700" text-anchor="middle">db-host</text>
-            <text x="380" y="345" fill="#4ade80" font-size="11" text-anchor="middle">10.10.2.10 :5432</text>
-          </g>
-          <g>
-            <rect x="525" y="305" width="130" height="54" rx="9" fill="#24131a" stroke="#ef4444"/>
-            <text x="590" y="328" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="middle">untrusted-host</text>
-            <text x="590" y="345" fill="#fca5a5" font-size="11" text-anchor="middle">10.10.99.10 (DMZ)</text>
-          </g>
-        </svg>
-        <div id="chaos-note" class="kpi-sub" style="margin-top:10px;">
-          ECMP active across <code>spine1</code> and <code>spine2</code>. Click <strong>Simulate Spine1 Failure</strong> to preview BFD sub-second failover.
+          <div id="sim-output" class="trace-output">
+            Run a trace to verify enforcement.
+          </div>
         </div>
-      </section>
+      </div>
 
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">GitHub Actions CI &amp; Pull Request Gates</h2>
-          <span class="badge info" id="repo-badge">Joswin2003/netdevops-digital-twin</span>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Forwarding Rules (<code>edge-fw</code>)</h2>
+          <span class="panel-sub">Default policy: <code>DROP</code></span>
         </div>
-        <div id="static-checks-list" style="margin-bottom:14px;"></div>
-        <h3 style="font-size:0.86rem; color:var(--muted); text-transform:uppercase; margin: 10px 0 6px;">Pull Requests (Branch Protection Enforced)</h3>
-        <div id="pr-list">Loading PRs…</div>
-        <h3 style="font-size:0.86rem; color:var(--muted); text-transform:uppercase; margin: 14px 0 6px;">Recent Workflow Runs</h3>
-        <div id="runs-list">Loading workflow runs…</div>
-      </section>
-    </div>
-
-    <div class="grid-2">
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Zero-Trust Firewall Simulator &amp; Intent Rules</h2>
-          <span class="badge ok">edge-fw • UNTRUSTED-IN</span>
-        </div>
-
-        <div class="presets">
-          <button type="button" onclick="applyPreset('10.10.99.10','10.10.1.10','tcp','8080')">Untrusted → App :8080</button>
-          <button type="button" onclick="applyPreset('10.10.99.10','10.10.2.10','tcp','5432')">Untrusted → DB :5432</button>
-          <button type="button" onclick="applyPreset('10.10.99.10','10.10.1.10','tcp','22')">Untrusted → App :22 (SSH)</button>
-          <button type="button" onclick="applyPreset('10.10.1.10','10.10.2.10','tcp','5432')">App → DB :5432</button>
-        </div>
-
-        <form class="sim-form" onsubmit="runSim(event)">
-          <input id="sim-src" value="10.10.99.10" placeholder="Source IP" required />
-          <input id="sim-dst" value="10.10.2.10" placeholder="Dest IP" required />
-          <select id="sim-proto">
-            <option value="tcp" selected>TCP</option>
-            <option value="udp">UDP</option>
-            <option value="icmp">ICMP</option>
-          </select>
-          <input id="sim-port" value="5432" placeholder="Port" />
-          <button type="submit" class="primary">Test Packet</button>
-        </form>
-        <div id="sim-output" class="sim-result">Click a preset or enter a packet tuple to test against <code>security.yaml</code>.</div>
-
         <div style="overflow-x:auto;">
           <table>
             <thead>
-              <tr><th>Rule ID</th><th>Action</th><th>Source</th><th>Destination</th><th>Proto/Port</th></tr>
+              <tr><th>#</th><th>Rule ID</th><th>Action</th><th>Source</th><th>Destination</th><th>Protocol / Port</th><th>Notes</th></tr>
             </thead>
             <tbody id="fw-table"></tbody>
           </table>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Rendered Config Inspector</h2>
-          <span class="badge info" id="selected-node-label">edge-fw</span>
+    <!-- VIEW 3: CONFIGS -->
+    <section id="view-configs" class="view">
+      <div class="panel">
+        <div class="config-browser">
+          <aside class="file-tree" id="config-tree"></aside>
+          <div class="code-pane">
+            <div class="code-toolbar">
+              <span id="code-path">edge-fw / frr.conf</span>
+              <button type="button" class="btn btn-sm" id="copy-btn" onclick="copyCurrentConfig()">Copy</button>
+            </div>
+            <div class="code-scroll" id="code-lines"></div>
+          </div>
         </div>
-        <div class="tabs" id="node-tabs"></div>
-        <div class="tabs" id="file-tabs"></div>
-        <pre id="config-viewer">Loading rendered configuration…</pre>
-      </section>
-    </div>
-  </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: CI & PULL REQUESTS -->
+    <section id="view-ci" class="view">
+      <div class="grid-split">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Workflow Runs</h2>
+              <div class="panel-sub">GitHub Actions (<code>.github/workflows/network-ci.yml</code>)</div>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="loadGithub()">Refresh</button>
+          </div>
+          <div class="row-list" id="runs-list">Loading workflow runs…</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Pull Requests</h2>
+              <div class="panel-sub">Protected branch: <code>main</code></div>
+            </div>
+          </div>
+          <div class="row-list" id="pr-list">Loading pull requests…</div>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script>
     let overviewData = null;
@@ -290,105 +723,149 @@
     let selectedFile = "frr.conf";
     let chaosDown = false;
 
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(el => el.classList.remove("active"));
+      document.getElementById(`view-${name}`).classList.add("active");
+      document.querySelector(`.nav-tab[data-view="${name}"]`).classList.add("active");
+    }
+
+    function openNodeConfig(node) {
+      selectedNode = node;
+      const files = Object.keys(overviewData.rendered[node] || {});
+      if (files.length && !files.includes(selectedFile)) selectedFile = files[0];
+      renderConfigBrowser();
+      switchView("configs");
+    }
+
+    function selectConfigFile(node, file) {
+      selectedNode = node;
+      selectedFile = file;
+      renderConfigBrowser();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderConfigBrowser() {
+      if (!overviewData) return;
+      const rendered = overviewData.rendered;
+      const treeHtml = Object.keys(rendered).map(node => {
+        const files = Object.keys(rendered[node]).map(file => {
+          const active = node === selectedNode && file === selectedFile ? "active" : "";
+          return `<button type="button" class="tree-item ${active}" onclick="selectConfigFile('${node}','${file}')">${file}</button>`;
+        }).join("");
+        return `<div class="tree-group-title">${node}</div>${files}`;
+      }).join("");
+      document.getElementById("config-tree").innerHTML = treeHtml;
+
+      document.getElementById("code-path").textContent = `${selectedNode} / ${selectedFile}`;
+      const text = (rendered[selectedNode] || {})[selectedFile] || "";
+      const lines = text.split("\n");
+      document.getElementById("code-lines").innerHTML = lines.map((line, i) => `
+        <div class="code-line">
+          <span class="ln">${i + 1}</span>
+          <span class="lc">${escapeHtml(line)}</span>
+        </div>
+      `).join("");
+    }
+
+    async function copyCurrentConfig() {
+      const text = (overviewData.rendered[selectedNode] || {})[selectedFile] || "";
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copy-btn");
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+    }
+
     async function loadOverview() {
       const res = await fetch("/api/overview");
       overviewData = await res.json();
 
       const fabric = overviewData.network.fabric;
-      document.getElementById("kpi-timers").textContent = `${fabric.bfd.min_tx_ms}ms BFD`;
-      document.getElementById("kpi-bgp-sub").textContent =
-        `eBGP keepalive ${fabric.bgp_timers.keepalive}s / hold ${fabric.bgp_timers.hold}s`;
+      const nodes = overviewData.network.nodes;
+      document.getElementById("spec-nodes").textContent = `${Object.keys(nodes).length} routers, 3 hosts`;
+      document.getElementById("spec-bgp").textContent = `${fabric.bgp_timers.keepalive}s / ${fabric.bgp_timers.hold}s`;
+      document.getElementById("spec-bfd").textContent = `${fabric.bfd.min_tx_ms}ms (×${fabric.bfd.multiplier})`;
 
       const checks = overviewData.static_checks;
       const allPass = checks.every(c => c.passed);
-      document.getElementById("kpi-static").textContent = allPass ? `${checks.length}/${checks.length} Passed` : "Violation";
-      document.getElementById("kpi-static").style.color = allPass ? "var(--green)" : "var(--red)";
+      document.getElementById("spec-static").textContent = allPass ? `${checks.length}/${checks.length} passing` : "Violation";
+      document.getElementById("spec-static-dot").className = `dot ${allPass ? "ok" : "fail"}`;
 
-      document.getElementById("static-checks-list").innerHTML = checks.map(c => `
-        <div class="list-item">
-          <div>
-            <strong>${c.name}</strong>
-            <div class="kpi-sub">${c.details}</div>
-          </div>
-          <span class="badge ${c.passed ? "ok" : "fail"}">${c.passed ? "PASS" : "FAIL"}</span>
-        </div>
-      `).join("");
-
-      const rules = overviewData.security.firewall_rules;
-      document.getElementById("fw-table").innerHTML = rules.map(r => `
-        <tr>
-          <td><code>${r.id}</code></td>
-          <td><span class="badge ${r.action === "ACCEPT" ? "ok" : "fail"}">${r.action}</span></td>
-          <td><code>${r.src_cidr}</code></td>
-          <td><code>${r.dst_cidr}</code></td>
-          <td><code>${r.protocol}${r.dst_port ? ":" + r.dst_port : ""}</code></td>
+      document.getElementById("nodes-table").innerHTML = Object.entries(nodes).map(([name, cfg]) => `
+        <tr style="cursor:pointer;" onclick="openNodeConfig('${name}')">
+          <td class="mono"><strong>${name}</strong></td>
+          <td>${cfg.role}</td>
+          <td class="mono">${cfg.asn}</td>
+          <td class="mono">${cfg.loopback}</td>
         </tr>
       `).join("");
 
-      renderNodeTabs();
-      renderFileTabs();
-      renderConfigContent();
-    }
-
-    function renderNodeTabs() {
-      const nodes = Object.keys(overviewData.rendered);
-      document.getElementById("node-tabs").innerHTML = nodes.map(n => `
-        <button type="button" class="tab-btn ${n === selectedNode ? "active" : ""}" onclick="selectNode('${n}')">${n}</button>
+      document.getElementById("static-checks-list").innerHTML = checks.map(c => `
+        <div class="row-item">
+          <div>
+            <div style="font-weight:500;">${c.name}</div>
+            <div class="row-meta">${c.details}</div>
+          </div>
+          <span class="tag ${c.passed ? "ok" : "fail"}">${c.passed ? "PASS" : "FAIL"}</span>
+        </div>
       `).join("");
-    }
 
-    function renderFileTabs() {
-      const files = Object.keys(overviewData.rendered[selectedNode] || {});
-      if (!files.includes(selectedFile)) selectedFile = files[0] || "";
-      document.getElementById("file-tabs").innerHTML = files.map(f => `
-        <button type="button" class="tab-btn ${f === selectedFile ? "active" : ""}" onclick="selectFile('${f}')">${f}</button>
+      document.getElementById("fw-table").innerHTML = overviewData.security.firewall_rules.map((r, idx) => `
+        <tr>
+          <td class="mono">${idx + 1}</td>
+          <td class="mono">${r.id}</td>
+          <td><span class="tag ${r.action === "ACCEPT" ? "ok" : "fail"}">${r.action}</span></td>
+          <td class="mono">${r.src_cidr}</td>
+          <td class="mono">${r.dst_cidr}</td>
+          <td class="mono">${r.protocol}${r.dst_port ? ":" + r.dst_port : ""}</td>
+          <td style="color:var(--text-secondary);">${r.description}</td>
+        </tr>
       `).join("");
-    }
 
-    function renderConfigContent() {
-      document.getElementById("selected-node-label").textContent = `${selectedNode} • ${selectedFile}`;
-      const text = (overviewData.rendered[selectedNode] || {})[selectedFile] || "No content.";
-      document.getElementById("config-viewer").textContent = text;
-    }
-
-    function selectNode(node) {
-      selectedNode = node;
-      renderNodeTabs();
-      renderFileTabs();
-      renderConfigContent();
-    }
-
-    function selectFile(file) {
-      selectedFile = file;
-      renderFileTabs();
-      renderConfigContent();
+      renderConfigBrowser();
     }
 
     async function reRenderConfigs() {
       await fetch("/api/render", { method: "POST" });
       await loadOverview();
+      const toast = document.getElementById("render-toast");
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1600);
     }
 
     function toggleChaos() {
       chaosDown = !chaosDown;
       const btn = document.getElementById("chaos-btn");
       const note = document.getElementById("chaos-note");
+      const tag = document.getElementById("chaos-tag");
       const s1Links = ["lnk-s1-l1", "lnk-s1-l2", "lnk-s1-fw"];
       const s2Links = ["lnk-s2-l1", "lnk-s2-l2", "lnk-s2-fw"];
       const s1Rect = document.querySelector("#node-spine1 rect");
 
       if (chaosDown) {
         s1Links.forEach(id => document.getElementById(id).classList.add("down"));
-        s2Links.forEach(id => document.getElementById(id).classList.add("active-backup"));
-        s1Rect.setAttribute("stroke", "#ef4444");
-        btn.textContent = "Restore Spine1 Links";
-        note.innerHTML = "<strong style='color:#4ade80'>FAILOVER ACTIVE:</strong> <code>spine1</code> links down — BFD detected loss in &lt;1s and traffic converged cleanly via <code>spine2</code>.";
+        s2Links.forEach(id => document.getElementById(id).classList.add("backup"));
+        s1Rect.setAttribute("stroke", "#b91c1c");
+        btn.textContent = "Restore spine1 uplinks";
+        btn.classList.remove("btn-danger");
+        note.innerHTML = "<code>spine1</code> interfaces down. BFD detects loss in &lt;1s; traffic routes over <code>spine2</code>.";
+        tag.className = "tag warn";
+        tag.textContent = "Failover via spine2";
       } else {
         s1Links.forEach(id => document.getElementById(id).classList.remove("down"));
-        s2Links.forEach(id => document.getElementById(id).classList.remove("active-backup"));
-        s1Rect.setAttribute("stroke", "#38bdf8");
-        btn.textContent = "Simulate Spine1 Failure";
-        note.innerHTML = "ECMP active across <code>spine1</code> and <code>spine2</code>. Click <strong>Simulate Spine1 Failure</strong> to preview BFD sub-second failover.";
+        s2Links.forEach(id => document.getElementById(id).classList.remove("backup"));
+        s1Rect.setAttribute("stroke", "#98a2b3");
+        btn.textContent = "Drop spine1 uplinks";
+        btn.classList.add("btn-danger");
+        note.innerHTML = "ECMP active across <code>spine1</code> and <code>spine2</code>.";
+        tag.className = "tag ok";
+        tag.textContent = "ECMP Healthy";
       }
     }
 
@@ -416,13 +893,12 @@
       const data = await res.json();
       const out = document.getElementById("sim-output");
       if (!res.ok) {
-        out.innerHTML = `<span class="badge fail">ERROR</span> ${data.error}`;
+        out.innerHTML = `<span class="tag fail">ERROR</span> <span>${data.error}</span>`;
         return;
       }
-      const cls = data.action === "ACCEPT" ? "ok" : "fail";
       out.innerHTML = `
-        <span class="badge ${cls}">${data.action}</span>
-        Matched <code>${data.matched_rule}</code> — ${data.description}
+        <span class="tag ${data.action === "ACCEPT" ? "ok" : "fail"}">${data.action}</span>
+        <span>Matched <code>${data.matched_rule}</code> — ${data.description}</span>
       `;
     }
 
@@ -430,49 +906,51 @@
       const res = await fetch("/api/github");
       const data = await res.json();
       if (!data.online) {
-        document.getElementById("kpi-ci").textContent = "Offline";
-        document.getElementById("pr-list").innerHTML = `<div class="kpi-sub">Could not reach GitHub API (${data.error || "offline"}).</div>`;
-        document.getElementById("runs-list").innerHTML = "";
+        document.getElementById("spec-ci").textContent = "Offline";
+        document.getElementById("spec-ci-dot").className = "dot warn";
+        document.getElementById("runs-list").innerHTML = `<div class="row-item"><span class="row-meta">GitHub API unreachable.</span></div>`;
+        document.getElementById("pr-list").innerHTML = "";
         return;
       }
 
       if (data.runs.length) {
         const latest = data.runs[0];
-        const statusText = latest.conclusion ? latest.conclusion.toUpperCase() : latest.status.toUpperCase();
-        document.getElementById("kpi-ci").textContent = statusText;
-        document.getElementById("kpi-ci").style.color =
-          latest.conclusion === "success" ? "var(--green)" :
-          latest.conclusion === "failure" ? "var(--red)" : "var(--amber)";
-        document.getElementById("kpi-ci-sub").textContent = `${latest.branch} (${latest.commit})`;
+        const status = (latest.conclusion || latest.status);
+        document.getElementById("spec-ci").textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        document.getElementById("spec-ci-dot").className =
+          `dot ${latest.conclusion === "success" ? "ok" : latest.conclusion === "failure" ? "fail" : "warn"}`;
       }
+
+      document.getElementById("runs-list").innerHTML = data.runs.map(r => {
+        const cls = r.conclusion === "success" ? "ok" : r.conclusion === "failure" ? "fail" : "warn";
+        const label = (r.conclusion || r.status).toUpperCase();
+        return `
+          <div class="row-item">
+            <div>
+              <a href="${r.html_url}" target="_blank" rel="noreferrer" class="mono">${r.branch}</a>
+              <div class="row-meta">${r.event} · commit <span class="mono">${r.commit}</span></div>
+            </div>
+            <span class="tag ${cls}">${label}</span>
+          </div>
+        `;
+      }).join("");
 
       document.getElementById("pr-list").innerHTML = data.pulls.length
         ? data.pulls.map(p => {
             const isBad = p.branch.includes("bad");
+            const cls = p.state === "closed" ? "" : isBad ? "fail" : "ok";
+            const label = p.state === "closed" ? "MERGED / CLOSED" : isBad ? "BLOCKED" : "PASSING";
             return `
-              <div class="list-item">
+              <div class="row-item">
                 <div>
                   <a href="${p.html_url}" target="_blank" rel="noreferrer"><strong>#${p.number}</strong> ${p.title}</a>
-                  <div class="kpi-sub">Branch: <code>${p.branch}</code></div>
+                  <div class="row-meta">Branch <span class="mono">${p.branch}</span></div>
                 </div>
-                <span class="badge ${isBad ? "fail" : "ok"}">${isBad ? "BLOCKED GATE" : "CLEAN GATE"}</span>
+                <span class="tag ${cls}">${label}</span>
               </div>
             `;
           }).join("")
-        : `<div class="kpi-sub">No pull requests found.</div>`;
-
-      document.getElementById("runs-list").innerHTML = data.runs.slice(0, 4).map(r => {
-        const cls = r.conclusion === "success" ? "ok" : r.conclusion === "failure" ? "fail" : "warn";
-        const label = (r.conclusion || r.status).toUpperCase();
-        return `
-          <div class="list-item">
-            <div>
-              <a href="${r.html_url}" target="_blank" rel="noreferrer"><code>${r.branch}</code> • ${r.event} (${r.commit})</a>
-            </div>
-            <span class="badge ${cls}">${label}</span>
-          </div>
-        `;
-      }).join("");
+        : `<div class="row-item"><span class="row-meta">No pull requests found.</span></div>`;
     }
 
     loadOverview().then(() => runSim());
