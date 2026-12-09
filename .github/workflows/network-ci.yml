@@ -80,10 +80,13 @@ jobs:
 
       - name: Download rendered artifacts
         uses: actions/download-artifact@v4
+        with:
+          name: rendered-configs
 
       - name: Install Containerlab
         run: |
           bash -c "$(curl -sL https://get.containerlab.dev)"
+          containerlab version
 
       - name: Deploy Containerlab Digital Twin
         run: sudo containerlab deploy -t topology/twin.clab.yml
