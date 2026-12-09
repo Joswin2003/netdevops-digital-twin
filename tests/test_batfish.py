@@ -106,7 +106,6 @@ def test_batfish_formal_verification():
     bf = Session(host=os.environ["BATFISH_HOST"])
     bf.set_network("netdevops-twin")
     bf.init_snapshot(str(SNAPSHOT_DIR), name="pr-candidate", overwrite=True)
-    bf.load_questions()
 
     # 1. Verify zero incompatible BGP sessions across the entire fabric
     bgp_compat = bf.q.bgpSessionCompatibility().answer().frame()
