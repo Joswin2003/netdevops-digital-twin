@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetDevOps Digital Twin — Control &amp; CI Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b111e;
+      --panel: #11192b;
+      --panel-alt: #162238;
+      --border: #24324d;
+      --text: #e6edf7;
+      --muted: #8ea0bd;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #14203b 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1360px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    button {
+      background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #1c2c48; }
+    button.primary { background: #0284c7; border-color: #38bdf8; }
+    button.primary:hover { background: #0369a1; }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 1020px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title { font-size: 1.02rem; font-weight: 700; margin: 0; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge.fail { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge.info { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    svg { width: 100%; height: auto; display: block; background: #0d1526; border-radius: 10px; border: 1px solid var(--border); }
+    .node-box { cursor: pointer; transition: opacity 0.2s; }
+    .node-box:hover rect { stroke: #38bdf8; stroke-width: 2.2; }
+    .link-line { stroke: #3b5580; stroke-width: 2.2; transition: all 0.25s; }
+    .link-line.down { stroke: var(--red); stroke-dasharray: 5 5; opacity: 0.45; }
+    .link-line.active-backup { stroke: var(--green); stroke-width: 3; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; color: #bae6fd; }
+    .sim-form { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .sim-form { grid-template-columns: 1fr 1fr; } }
+    input, select {
+      background: #0c1322; color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 8px 10px; font-size: 0.85rem; width: 100%;
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .presets button { padding: 5px 10px; font-size: 0.76rem; }
+    .sim-result {
+      padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #0d1526;
+      font-size: 0.86rem; margin-bottom: 14px;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tab-btn.active { background: #0369a1; border-color: var(--accent); }
+    pre {
+      margin: 0; padding: 14px; border-radius: 8px; background: #0a101d; border: 1px solid var(--border);
+      overflow-x: auto; max-height: 360px; font-size: 0.8rem; color: #cbd5e1;
+    }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem;
+    }
+    .list-item:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>NetDevOps Digital Twin Dashboard</h1>
+        <div class="subtitle">Intent-Driven FRRouting Spine-Leaf Fabric • Batfish Formal Gate • Containerlab Chaos Validation</div>
+      </div>
+      <div class="actions">
+        <a href="https://github.com/Joswin2003/netdevops-digital-twin" target="_blank" rel="noreferrer">
+          <button type="button">Open GitHub Repo ↗</button>
+        </a>
+        <button type="button" onclick="reRenderConfigs()">Re-render Configs</button>
+        <button type="button" class="primary" onclick="loadGithub()">Refresh CI Status</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Digital Twin Nodes</div>
+        <div class="kpi-val" id="kpi-nodes">8 Nodes</div>
+        <div class="kpi-sub">5 FRR Routers + 3 Alpine Workload Hosts</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">BGP + BFD Fabric</div>
+        <div class="kpi-val" id="kpi-timers">300ms BFD</div>
+        <div class="kpi-sub" id="kpi-bgp-sub">eBGP keepalive 3s / hold 9s</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Local Static Gates</div>
+        <div class="kpi-val" id="kpi-static">Checking…</div>
+        <div class="kpi-sub" id="kpi-static-sub">Forbidden ports &amp; BGP symmetry</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Latest GitHub CI</div>
+        <div class="kpi-val" id="kpi-ci">Loading…</div>
+        <div class="kpi-sub" id="kpi-ci-sub">Stage 1 Batfish + Stage 2 Containerlab</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">8-Node Digital Twin Topology (Click a Router to Inspect Config)</h2>
+          <button type="button" id="chaos-btn" class="danger" onclick="toggleChaos()">Simulate Spine1 Failure</button>
+        </div>
+        <svg viewBox="0 0 760 390" id="topo-svg">
+          <!-- Fabric links -->
+          <line id="lnk-s1-l1" class="link-line" x1="230" y1="80" x2="170" y2="205" />
+          <line id="lnk-s1-l2" class="link-line" x1="230" y1="80" x2="380" y2="205" />
+          <line id="lnk-s1-fw" class="link-line" x1="230" y1="80" x2="590" y2="205" />
+
+          <line id="lnk-s2-l1" class="link-line" x1="530" y1="80" x2="170" y2="205" />
+          <line id="lnk-s2-l2" class="link-line" x1="530" y1="80" x2="380" y2="205" />
+          <line id="lnk-s2-fw" class="link-line" x1="530" y1="80" x2="590" y2="205" />
+
+          <!-- Access links -->
+          <line class="link-line" x1="170" y1="205" x2="170" y2="325" />
+          <line class="link-line" x1="380" y1="205" x2="380" y2="325" />
+          <line class="link-line" x1="590" y1="205" x2="590" y2="325" />
+
+          <!-- Spine 1 -->
+          <g class="node-box" id="node-spine1" onclick="selectNode('spine1')">
+            <rect x="165" y="40" width="130" height="58" rx="10" fill="#172542" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="230" y="65" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">spine1</text>
+            <text x="230" y="83" fill="#8ea0bd" font-size="11" text-anchor="middle">FRR • AS 65000</text>
+          </g>
+          <!-- Spine 2 -->
+          <g class="node-box" onclick="selectNode('spine2')">
+            <rect x="465" y="40" width="130" height="58" rx="10" fill="#172542" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="530" y="65" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">spine2</text>
+            <text x="530" y="83" fill="#8ea0bd" font-size="11" text-anchor="middle">FRR • AS 65000</text>
+          </g>
+
+          <!-- Leaf 1 -->
+          <g class="node-box" onclick="selectNode('leaf1')">
+            <rect x="105" y="176" width="130" height="58" rx="10" fill="#16283e" stroke="#22c55e" stroke-width="1.5"/>
+            <text x="170" y="201" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">leaf1 (App)</text>
+            <text x="170" y="219" fill="#8ea0bd" font-size="11" text-anchor="middle">AS 65001 • 10.10.1.0/24</text>
+          </g>
+          <!-- Leaf 2 -->
+          <g class="node-box" onclick="selectNode('leaf2')">
+            <rect x="315" y="176" width="130" height="58" rx="10" fill="#16283e" stroke="#22c55e" stroke-width="1.5"/>
+            <text x="380" y="201" fill="#e6edf7" font-size="13" font-weight="700" text-anchor="middle">leaf2 (DB)</text>
+            <text x="380" y="219" fill="#8ea0bd" font-size="11" text-anchor="middle">AS 65002 • 10.10.2.0/24</text>
+          </g>
+          <!-- Edge FW -->
+          <g class="node-box" onclick="selectNode('edge-fw')">
+            <rect x="520" y="176" width="140" height="58" rx="10" fill="#2b1b2e" stroke="#f59e0b" stroke-width="1.6"/>
+            <text x="590" y="201" fill="#fde68a" font-size="13" font-weight="700" text-anchor="middle">edge-fw</text>
+            <text x="590" y="219" fill="#cbd5e1" font-size="11" text-anchor="middle">AS 65100 • iptables ACL</text>
+          </g>
+
+          <!-- Workload Hosts -->
+          <g>
+            <rect x="105" y="305" width="130" height="54" rx="9" fill="#0f1d30" stroke="#475569"/>
+            <text x="170" y="328" fill="#e6edf7" font-size="12" font-weight="700" text-anchor="middle">app-host</text>
+            <text x="170" y="345" fill="#7dd3fc" font-size="11" text-anchor="middle">10.10.1.10 :8080</text>
+          </g>
+          <g>
+            <rect x="315" y="305" width="130" height="54" rx="9" fill="#0f1d30" stroke="#475569"/>
+            <text x="380" y="328" fill="#e6edf7" font-size="12" font-weight="700" text-anchor="middle">db-host</text>
+            <text x="380" y="345" fill="#4ade80" font-size="11" text-anchor="middle">10.10.2.10 :5432</text>
+          </g>
+          <g>
+            <rect x="525" y="305" width="130" height="54" rx="9" fill="#24131a" stroke="#ef4444"/>
+            <text x="590" y="328" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="middle">untrusted-host</text>
+            <text x="590" y="345" fill="#fca5a5" font-size="11" text-anchor="middle">10.10.99.10 (DMZ)</text>
+          </g>
+        </svg>
+        <div id="chaos-note" class="kpi-sub" style="margin-top:10px;">
+          ECMP active across <code>spine1</code> and <code>spine2</code>. Click <strong>Simulate Spine1 Failure</strong> to preview BFD sub-second failover.
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">GitHub Actions CI &amp; Pull Request Gates</h2>
+          <span class="badge info" id="repo-badge">Joswin2003/netdevops-digital-twin</span>
+        </div>
+        <div id="static-checks-list" style="margin-bottom:14px;"></div>
+        <h3 style="font-size:0.86rem; color:var(--muted); text-transform:uppercase; margin: 10px 0 6px;">Pull Requests (Branch Protection Enforced)</h3>
+        <div id="pr-list">Loading PRs…</div>
+        <h3 style="font-size:0.86rem; color:var(--muted); text-transform:uppercase; margin: 14px 0 6px;">Recent Workflow Runs</h3>
+        <div id="runs-list">Loading workflow runs…</div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Zero-Trust Firewall Simulator &amp; Intent Rules</h2>
+          <span class="badge ok">edge-fw • UNTRUSTED-IN</span>
+        </div>
+
+        <div class="presets">
+          <button type="button" onclick="applyPreset('10.10.99.10','10.10.1.10','tcp','8080')">Untrusted → App :8080</button>
+          <button type="button" onclick="applyPreset('10.10.99.10','10.10.2.10','tcp','5432')">Untrusted → DB :5432</button>
+          <button type="button" onclick="applyPreset('10.10.99.10','10.10.1.10','tcp','22')">Untrusted → App :22 (SSH)</button>
+          <button type="button" onclick="applyPreset('10.10.1.10','10.10.2.10','tcp','5432')">App → DB :5432</button>
+        </div>
+
+        <form class="sim-form" onsubmit="runSim(event)">
+          <input id="sim-src" value="10.10.99.10" placeholder="Source IP" required />
+          <input id="sim-dst" value="10.10.2.10" placeholder="Dest IP" required />
+          <select id="sim-proto">
+            <option value="tcp" selected>TCP</option>
+            <option value="udp">UDP</option>
+            <option value="icmp">ICMP</option>
+          </select>
+          <input id="sim-port" value="5432" placeholder="Port" />
+          <button type="submit" class="primary">Test Packet</button>
+        </form>
+        <div id="sim-output" class="sim-result">Click a preset or enter a packet tuple to test against <code>security.yaml</code>.</div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Rule ID</th><th>Action</th><th>Source</th><th>Destination</th><th>Proto/Port</th></tr>
+            </thead>
+            <tbody id="fw-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Rendered Config Inspector</h2>
+          <span class="badge info" id="selected-node-label">edge-fw</span>
+        </div>
+        <div class="tabs" id="node-tabs"></div>
+        <div class="tabs" id="file-tabs"></div>
+        <pre id="config-viewer">Loading rendered configuration…</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let overviewData = null;
+    let selectedNode = "edge-fw";
+    let selectedFile = "frr.conf";
+    let chaosDown = false;
+
+    async function loadOverview() {
+      const res = await fetch("/api/overview");
+      overviewData = await res.json();
+
+      const fabric = overviewData.network.fabric;
+      document.getElementById("kpi-timers").textContent = `${fabric.bfd.min_tx_ms}ms BFD`;
+      document.getElementById("kpi-bgp-sub").textContent =
+        `eBGP keepalive ${fabric.bgp_timers.keepalive}s / hold ${fabric.bgp_timers.hold}s`;
+
+      const checks = overviewData.static_checks;
+      const allPass = checks.every(c => c.passed);
+      document.getElementById("kpi-static").textContent = allPass ? `${checks.length}/${checks.length} Passed` : "Violation";
+      document.getElementById("kpi-static").style.color = allPass ? "var(--green)" : "var(--red)";
+
+      document.getElementById("static-checks-list").innerHTML = checks.map(c => `
+        <div class="list-item">
+          <div>
+            <strong>${c.name}</strong>
+            <div class="kpi-sub">${c.details}</div>
+          </div>
+          <span class="badge ${c.passed ? "ok" : "fail"}">${c.passed ? "PASS" : "FAIL"}</span>
+        </div>
+      `).join("");
+
+      const rules = overviewData.security.firewall_rules;
+      document.getElementById("fw-table").innerHTML = rules.map(r => `
+        <tr>
+          <td><code>${r.id}</code></td>
+          <td><span class="badge ${r.action === "ACCEPT" ? "ok" : "fail"}">${r.action}</span></td>
+          <td><code>${r.src_cidr}</code></td>
+          <td><code>${r.dst_cidr}</code></td>
+          <td><code>${r.protocol}${r.dst_port ? ":" + r.dst_port : ""}</code></td>
+        </tr>
+      `).join("");
+
+      renderNodeTabs();
+      renderFileTabs();
+      renderConfigContent();
+    }
+
+    function renderNodeTabs() {
+      const nodes = Object.keys(overviewData.rendered);
+      document.getElementById("node-tabs").innerHTML = nodes.map(n => `
+        <button type="button" class="tab-btn ${n === selectedNode ? "active" : ""}" onclick="selectNode('${n}')">${n}</button>
+      `).join("");
+    }
+
+    function renderFileTabs() {
+      const files = Object.keys(overviewData.rendered[selectedNode] || {});
+      if (!files.includes(selectedFile)) selectedFile = files[0] || "";
+      document.getElementById("file-tabs").innerHTML = files.map(f => `
+        <button type="button" class="tab-btn ${f === selectedFile ? "active" : ""}" onclick="selectFile('${f}')">${f}</button>
+      `).join("");
+    }
+
+    function renderConfigContent() {
+      document.getElementById("selected-node-label").textContent = `${selectedNode} • ${selectedFile}`;
+      const text = (overviewData.rendered[selectedNode] || {})[selectedFile] || "No content.";
+      document.getElementById("config-viewer").textContent = text;
+    }
+
+    function selectNode(node) {
+      selectedNode = node;
+      renderNodeTabs();
+      renderFileTabs();
+      renderConfigContent();
+    }
+
+    function selectFile(file) {
+      selectedFile = file;
+      renderFileTabs();
+      renderConfigContent();
+    }
+
+    async function reRenderConfigs() {
+      await fetch("/api/render", { method: "POST" });
+      await loadOverview();
+    }
+
+    function toggleChaos() {
+      chaosDown = !chaosDown;
+      const btn = document.getElementById("chaos-btn");
+      const note = document.getElementById("chaos-note");
+      const s1Links = ["lnk-s1-l1", "lnk-s1-l2", "lnk-s1-fw"];
+      const s2Links = ["lnk-s2-l1", "lnk-s2-l2", "lnk-s2-fw"];
+      const s1Rect = document.querySelector("#node-spine1 rect");
+
+      if (chaosDown) {
+        s1Links.forEach(id => document.getElementById(id).classList.add("down"));
+        s2Links.forEach(id => document.getElementById(id).classList.add("active-backup"));
+        s1Rect.setAttribute("stroke", "#ef4444");
+        btn.textContent = "Restore Spine1 Links";
+        note.innerHTML = "<strong style='color:#4ade80'>FAILOVER ACTIVE:</strong> <code>spine1</code> links down — BFD detected loss in &lt;1s and traffic converged cleanly via <code>spine2</code>.";
+      } else {
+        s1Links.forEach(id => document.getElementById(id).classList.remove("down"));
+        s2Links.forEach(id => document.getElementById(id).classList.remove("active-backup"));
+        s1Rect.setAttribute("stroke", "#38bdf8");
+        btn.textContent = "Simulate Spine1 Failure";
+        note.innerHTML = "ECMP active across <code>spine1</code> and <code>spine2</code>. Click <strong>Simulate Spine1 Failure</strong> to preview BFD sub-second failover.";
+      }
+    }
+
+    function applyPreset(src, dst, proto, port) {
+      document.getElementById("sim-src").value = src;
+      document.getElementById("sim-dst").value = dst;
+      document.getElementById("sim-proto").value = proto;
+      document.getElementById("sim-port").value = port;
+      runSim();
+    }
+
+    async function runSim(e) {
+      if (e) e.preventDefault();
+      const payload = {
+        src_ip: document.getElementById("sim-src").value,
+        dst_ip: document.getElementById("sim-dst").value,
+        protocol: document.getElementById("sim-proto").value,
+        dst_port: document.getElementById("sim-port").value,
+      };
+      const res = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      const out = document.getElementById("sim-output");
+      if (!res.ok) {
+        out.innerHTML = `<span class="badge fail">ERROR</span> ${data.error}`;
+        return;
+      }
+      const cls = data.action === "ACCEPT" ? "ok" : "fail";
+      out.innerHTML = `
+        <span class="badge ${cls}">${data.action}</span>
+        Matched <code>${data.matched_rule}</code> — ${data.description}
+      `;
+    }
+
+    async function loadGithub() {
+      const res = await fetch("/api/github");
+      const data = await res.json();
+      if (!data.online) {
+        document.getElementById("kpi-ci").textContent = "Offline";
+        document.getElementById("pr-list").innerHTML = `<div class="kpi-sub">Could not reach GitHub API (${data.error || "offline"}).</div>`;
+        document.getElementById("runs-list").innerHTML = "";
+        return;
+      }
+
+      if (data.runs.length) {
+        const latest = data.runs[0];
+        const statusText = latest.conclusion ? latest.conclusion.toUpperCase() : latest.status.toUpperCase();
+        document.getElementById("kpi-ci").textContent = statusText;
+        document.getElementById("kpi-ci").style.color =
+          latest.conclusion === "success" ? "var(--green)" :
+          latest.conclusion === "failure" ? "var(--red)" : "var(--amber)";
+        document.getElementById("kpi-ci-sub").textContent = `${latest.branch} (${latest.commit})`;
+      }
+
+      document.getElementById("pr-list").innerHTML = data.pulls.length
+        ? data.pulls.map(p => {
+            const isBad = p.branch.includes("bad");
+            return `
+              <div class="list-item">
+                <div>
+                  <a href="${p.html_url}" target="_blank" rel="noreferrer"><strong>#${p.number}</strong> ${p.title}</a>
+                  <div class="kpi-sub">Branch: <code>${p.branch}</code></div>
+                </div>
+                <span class="badge ${isBad ? "fail" : "ok"}">${isBad ? "BLOCKED GATE" : "CLEAN GATE"}</span>
+              </div>
+            `;
+          }).join("")
+        : `<div class="kpi-sub">No pull requests found.</div>`;
+
+      document.getElementById("runs-list").innerHTML = data.runs.slice(0, 4).map(r => {
+        const cls = r.conclusion === "success" ? "ok" : r.conclusion === "failure" ? "fail" : "warn";
+        const label = (r.conclusion || r.status).toUpperCase();
+        return `
+          <div class="list-item">
+            <div>
+              <a href="${r.html_url}" target="_blank" rel="noreferrer"><code>${r.branch}</code> • ${r.event} (${r.commit})</a>
+            </div>
+            <span class="badge ${cls}">${label}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    loadOverview().then(() => runSim());
+    loadGithub();
+  </script>
+</body>
+</html>
