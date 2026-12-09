@@ -1,5 +1,7 @@
 # NetDevOps CI/CD Pipeline with Pre-Deployment Digital Twin Validation
 
+[![NetDevOps Digital Twin CI](https://github.com/Joswin2003/netdevops-digital-twin/actions/workflows/network-ci.yml/badge.svg)](https://github.com/Joswin2003/netdevops-digital-twin/actions/workflows/network-ci.yml)
+
 A GitOps network engineering and security automation pipeline where **every routing and firewall change is mathematically verified and tested inside an ephemeral virtual fabric before deployment**.
 
 ---
