@@ -74,6 +74,13 @@ PYTHONPATH=. pytest -v tests/test_live_twin.py
 sudo containerlab destroy -t topology/twin.clab.yml --cleanup
 ```
 
+### Option C: Localhost Web Dashboard (Windows / Mac / Linux)
+Visualize the 8-node topology, simulate Zero-Trust firewall rules, inspect rendered FRR/`iptables` configs, and monitor live GitHub Actions PR gates in your browser:
+```bash
+python dashboard/server.py --port 8000
+# Open http://localhost:8000
+```
+
 ---
 
 ## Portfolio Demo Idea (90-Second Video)
