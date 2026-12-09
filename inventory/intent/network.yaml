@@ -10,8 +10,8 @@ fabric:
     hold: 9
   bfd:
     enabled: true
-    min_tx_ms: 300
-    min_rx_ms: 300
+    min_tx_ms: 250
+    min_rx_ms: 250
     multiplier: 3
 
 nodes:
