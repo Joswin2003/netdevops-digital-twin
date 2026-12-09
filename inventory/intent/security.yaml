@@ -30,6 +30,14 @@ firewall_rules:
     dst_port: 8080
     description: "Allow external clients to reach app-host HTTP service"
 
+  - id: ALLOW-UNTRUSTED-TO-DB-DEMO-BAD
+    action: ACCEPT
+    src_cidr: 10.10.99.0/24
+    dst_cidr: 10.10.2.10/32
+    protocol: tcp
+    dst_port: 5432
+    description: "DEMO BAD PR: accidentally exposes Postgres to untrusted zone"
+
   - id: ALLOW-APP-TO-DB-POSTGRES
     action: ACCEPT
     src_cidr: 10.10.1.0/24
