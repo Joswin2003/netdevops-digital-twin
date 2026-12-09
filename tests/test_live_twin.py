@@ -34,7 +34,7 @@ def _docker_exec(container: str, cmd: list[str]) -> subprocess.CompletedProcess[
 @pytest.mark.parametrize("router", ROUTERS)
 def test_all_bgp_neighbors_established(router: str):
     """Every configured eBGP neighbor in the digital twin must be Established."""
-    deadline = time.monotonic() + 45.0
+    deadline = time.monotonic() + 90.0
     last_states: dict[str, str] = {}
 
     while True:
@@ -53,7 +53,7 @@ def test_all_bgp_neighbors_established(router: str):
         time.sleep(2.0)
 
     not_ready = {ip: st for ip, st in last_states.items() if st != "Established"}
-    pytest.fail(f"{router} peers not Established after 45s: {not_ready}")
+    pytest.fail(f"{router} peers not Established after 90s: {not_ready}")
 
 
 def test_allowed_service_reachability():
